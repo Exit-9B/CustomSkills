@@ -37,6 +37,11 @@ namespace CustomSkills
 		GetProxy()->IncrementSkill(a_skillId, a_count);
 	}
 
+	inline const char* CustomSkillsInterface::GetCurrentGroupID() const
+	{
+		return Version() >= 2 ? GetProxy()->GetCurrentGroupID() : nullptr;
+	}
+
 	inline const detail::CustomSkillsInterface* CustomSkillsInterface::GetProxy() const
 	{
 		return reinterpret_cast<const detail::CustomSkillsInterface*>(this);

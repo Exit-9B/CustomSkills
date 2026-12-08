@@ -1,10 +1,10 @@
 #include "CustomSkillsManager.h"
 
+#include "CustomSkills/Messages.h"
 #include "Game.h"
 #include "RE/Offset.h"
 #include "Settings.h"
 
-#include "SkillDecay_API.h"
 #include <xbyak/xbyak.h>
 
 namespace CustomSkills
@@ -21,6 +21,11 @@ namespace CustomSkills
 
 	void CustomSkillsManager::LoadSkills()
 	{
+		// Must be sent before _groupIds is replaced: 
+		// strings that listeners got in earlier kSkillRegistered messages are freed with it.
+		const auto messaging = SKSE::GetMessagingInterface();
+		const bool hasListeners = messaging->Dispatch(kSkillsCleared, nullptr, 0, nullptr);
+
 		_groupIds = Settings::ReadSkills();
 		_skillIds.clear();
 		_requirementSkills.clear();
@@ -36,19 +41,29 @@ namespace CustomSkills
 
 				if (skill->Level && skill->Level->type == RE::TESGlobal::Type::kShort) {
 					_requirementSkills.emplace(skill->Level, skill);
+				}
 
-					SkillDecay::RegisterCustomSkill(
-						id.c_str(),
-						group->ActorValues[i],
-						skill->Info,
-						skill->Level,
-						skill->Ratio,
-						true,
-						skill->Legendary,
-						nullptr,
-						0);
+				if (hasListeners) {
+					SkillRegisteredMessage message{
+						.version = SkillRegisteredMessage::kVersion,
+						.actorValue = group->ActorValues[i],
+						.skillID = id.c_str(),
+						.groupID = key.c_str(),
+						.info = skill->Info,
+						.description = skill->Description.c_str(),
+						.level = skill->Level,
+						.xp = skill->Ratio,
+						.legendary = skill->Legendary,
+						.perkPoints = group->PerkPoints,
+						.advanceObject = skill->AdvanceObject,
+					};
+					messaging->Dispatch(kSkillRegistered, &message, sizeof(message), nullptr);
 				}
 			}
+		}
+
+		if (hasListeners) {
+			messaging->Dispatch(kSkillsLoaded, nullptr, 0, nullptr);
 		}
 	}
 
