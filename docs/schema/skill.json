@@ -11,6 +11,10 @@
       "description": "Unique ID of this skill to reference it with Papyrus functions",
       "type": "string"
     },
+    "info": {
+      "description": "ActorValueInfo record used as the baseline for name, description, experience multipliers and perk tree. Values set in JSON overwrite it; nodes replaces the whole perk tree.",
+      "$ref": "defs.json#/$defs/form"
+    },
     "name": { "$ref": "defs.json#/$defs/localizedString" },
     "description": { "$ref": "defs.json#/$defs/localizedString" },
     "level": {
