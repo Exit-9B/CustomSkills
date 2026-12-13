@@ -22,6 +22,7 @@ namespace CustomSkills::Impl
 			.AdvanceSkill = &AdvanceSkill,
 			.IncrementSkill = &IncrementSkill,
 			.GetEventDispatcher = &GetEventDispatcher,
+			.GetCurrentGroupID = &GetCurrentGroupID,
 		};
 		return std::addressof(intfc);
 	}
@@ -57,6 +58,18 @@ namespace CustomSkills::Impl
 		switch (static_cast<Dispatcher>(a_dispatcherID)) {
 		case Dispatcher::kSkillIncreaseEvent:
 			return SkillIncreaseEventSource::Get();
+		}
+		return nullptr;
+	}
+
+	const char* CustomSkillsInterface::GetCurrentGroupID()
+	{
+		if (CustomSkillsManager::IsOurMenuMode()) {
+			for (const auto& [key, group] : CustomSkillsManager::_groupIds) {
+				if (group == CustomSkillsManager::_menuSkills) {
+					return key.c_str();
+				}
+			}
 		}
 		return nullptr;
 	}

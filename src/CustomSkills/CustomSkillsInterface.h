@@ -6,7 +6,7 @@ namespace CustomSkills::Impl
 {
 	namespace CustomSkillsInterface
 	{
-		constexpr std::uint32_t InterfaceVersion = 1;
+		constexpr std::uint32_t InterfaceVersion = 2;
 
 		void Dispatch();
 
@@ -19,5 +19,7 @@ namespace CustomSkills::Impl
 		void IncrementSkill(const char* a_skillId, std::uint32_t a_count);
 
 		void* GetEventDispatcher(std::uint32_t a_dispatcherID);
+
+		const char* GetCurrentGroupID();
 	}
 }

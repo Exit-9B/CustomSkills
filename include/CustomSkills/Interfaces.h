@@ -8,6 +8,7 @@
 #pragma once
 
 #include "Events.h"
+#include "Messages.h"
 #include "Stubs.h"
 
 #include "SKSE/Interfaces.h"
@@ -25,7 +26,7 @@ namespace CustomSkills
 	public:
 		enum
 		{
-			kVersion = 1,
+			kVersion = 2,
 		};
 
 		/**
@@ -63,6 +64,16 @@ namespace CustomSkills
 		 */
 		template <class T>
 		[[nodiscard]] RE::BSTEventSource<T>* GetEventDispatcher();
+
+		/**
+		 * Get the ID of the group whose custom skill menu is open.
+		 *
+		 * The string is valid until the next kSkillsCleared.
+		 *
+		 * @return The group ID, or null if no custom skill menu is open or the interface is older
+		 *         than version 2.
+		 */
+		[[nodiscard]] const char* GetCurrentGroupID() const;
 
 	protected:
 		[[nodiscard]] const detail::CustomSkillsInterface* GetProxy() const;
