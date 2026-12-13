@@ -119,6 +119,25 @@ namespace CustomSkills
 		return obj;
 	}
 
+	static RE::ActorValueInfo* ParseInfo(RE::TESDataHandler* a_dataHandler, const Json::Value& a_val)
+	{
+		if (!::GetModuleHandleW(L"AVILoader.dll")) {
+			logger::warn(
+				"Skill uses `info` form \"{}\", but AVILoader.dll is not loaded. "
+				"New ActorValueInfo records are not available without it."sv,
+				a_val.asString());
+		}
+
+		const auto info = ParseForm<RE::ActorValueInfo>(a_dataHandler, a_val);
+		if (!info) {
+			logger::warn(
+				"ActorValueInfo \"{}\" was not found, the skill is read from JSON only."sv,
+				a_val.asString());
+		}
+
+		return info;
+	}
+
 	static auto ReadSkillDef(const Json::Value& skill) -> std::shared_ptr<Skill>
 	{
 		if (const auto uri = skill["$ref"s].asString(); !uri.empty()) {
@@ -150,7 +169,12 @@ namespace CustomSkills
 			return nullptr;
 
 		const auto sk = std::make_shared<Skill>();
-		sk->Info = factory->Create();
+
+		RE::ActorValueInfo* info = nullptr;
+		if (const auto& val = skill["info"s]; val.isString()) {
+			info = ParseInfo(dataHandler, val);
+		}
+		sk->Info = info ? info : factory->Create();
 
 		if (const auto& id = skill["id"s]; id.isString()) {
 			sk->ID = id.asString();
@@ -158,6 +182,12 @@ namespace CustomSkills
 					fmt::format("CustomSkillAdvance_{}"sv, sk->ID))) {
 				sk->AdvanceObject = CreateAdvanceObject(advanceKeyword);
 			}
+		}
+
+		if (info) {
+			RE::BSString description;
+			info->GetDescription(description, info);
+			sk->Description = description.c_str();
 		}
 
 		if (const auto& name = skill["name"s]; name.isString()) {
@@ -192,12 +222,14 @@ namespace CustomSkills
 			sk->ShowLevelup = ParseForm<RE::TESGlobal>(dataHandler, showLevelup);
 		}
 
-		sk->Info->skill = new RE::ActorValueInfo::Skill{
-			.useMult = 1.0f,
-			.useOffset = 0.0f,
-			.improveMult = 1.0f,
-			.improveOffset = 0.0f
-		};
+		if (!sk->Info->skill) {
+			sk->Info->skill = new RE::ActorValueInfo::Skill{
+				.useMult = 1.0f,
+				.useOffset = 0.0f,
+				.improveMult = 1.0f,
+				.improveOffset = 0.0f
+			};
+		}
 
 		if (const auto& experienceFormula = skill["experienceFormula"s];
 			experienceFormula.isObject()) {
@@ -219,6 +251,11 @@ namespace CustomSkills
 				enableXPPerRank.isBool()) {
 				sk->EnableXPPerRank = enableXPPerRank.asBool();
 			}
+		}
+
+		// Keep the record's perk tree unless JSON defines its own.
+		if (sk->Info->perkTree && !skill["nodes"s].isArray()) {
+			return sk;
 		}
 
 		std::vector<std::shared_ptr<TreeNode>> tns;
